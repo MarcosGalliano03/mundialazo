@@ -1,65 +1,109 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
+
+import { Navbar } from '@/components/navbar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { createRoom, joinRoom } from '@/app/_actions/rooms';
+import { formatCode, normalizeCode } from '@/lib/room-code';
+
+export default function HomePage() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [nickname, setNickname] = useState('');
+  const [joinCode, setJoinCode] = useState('');
+
+  function handleCreate() {
+    if (!nickname.trim()) return toast.error('Poné un nickname.');
+    start(async () => {
+      const r = await createRoom({ nickname });
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      router.push(`/room/${r.data.code}`);
+    });
+  }
+
+  function handleJoin() {
+    if (!nickname.trim()) return toast.error('Poné un nickname.');
+    if (normalizeCode(joinCode).length < 6) return toast.error('Código inválido.');
+    start(async () => {
+      const r = await joinRoom({ code: joinCode, nickname });
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      router.push(`/room/${r.data.code}`);
+    });
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <Navbar />
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-10 px-4 py-12">
+        <div className="text-center">
+          <p className="mnd-label mb-3">PARTY GAME · MUNDIALES DE TODAS LAS ÉPOCAS</p>
+          <h1 className="mnd-title mnd-glow text-6xl sm:text-7xl">MUNDIALAZO</h1>
+          <p className="text-muted-foreground mt-4 max-w-md font-mono text-sm">
+            Tirás una selección, armás tu XI y lo metés en un Mundial simulado
+            minuto a minuto contra tus compañeros.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-[1fr_auto_1fr]">
+          {/* Crear */}
+          <section className="border-border/60 bg-card/40 mnd-scanlines flex flex-col gap-4 rounded-xl border p-6">
+            <p className="mnd-label">CREAR SALA</p>
+            <Input
+              placeholder="Tu nickname"
+              value={nickname}
+              maxLength={24}
+              onChange={(e) => setNickname(e.target.value)}
+              className="font-mono"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <Button onClick={handleCreate} disabled={pending} className="w-full">
+              CREAR SALA →
+            </Button>
+            <p className="text-muted-foreground/70 font-mono text-xs">
+              Sos el host: configurás la partida e invitás.
+            </p>
+          </section>
+
+          <div className="hidden items-center justify-center sm:flex">
+            <span className="mnd-label">o</span>
+          </div>
+
+          {/* Unirse */}
+          <section className="border-border/60 bg-card/40 mnd-scanlines flex flex-col gap-4 rounded-xl border p-6">
+            <p className="mnd-label">UNIRSE</p>
+            <Input
+              placeholder="CÓDIGO (ABC-123)"
+              value={joinCode}
+              onChange={(e) => setJoinCode(formatCode(e.target.value))}
+              className="font-mono tracking-widest uppercase"
+            />
+            <Input
+              placeholder="Tu nickname"
+              value={nickname}
+              maxLength={24}
+              onChange={(e) => setNickname(e.target.value)}
+              className="font-mono"
+            />
+            <Button
+              onClick={handleJoin}
+              disabled={pending}
+              variant="secondary"
+              className="w-full"
+            >
+              ENTRAR →
+            </Button>
+          </section>
         </div>
       </main>
-    </div>
+    </>
   );
 }

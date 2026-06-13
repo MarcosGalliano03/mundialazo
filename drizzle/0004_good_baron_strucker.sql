@@ -1,0 +1,1 @@
+ALTER TABLE "rooms" ADD COLUMN "knockout_round" text;
